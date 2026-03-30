@@ -1,0 +1,78 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+# --- 1. Load and explore my data ---
+# I'll build a sample frame to simulate the task requirements
+raw_data = {
+    'Age': [25, 30, 47, 32, 43, 51, 28, 33, 40, 22, np.nan, 35, 45, 29, 38],
+    'Salary': [50000, 54000, 65000, 58000, 60000, 72000, 51000, 56000, 62000, 48000, 52000, np.nan, 68000, 53000, 59000],
+    'Region': ['Egypt', 'Egypt', 'USA', 'USA', 'Egypt', 'USA', 'Egypt', 'USA', 'Egypt', 'USA', 'Egypt', 'USA', 'Egypt', 'USA', 'Egypt'],
+    'Label': ['No', 'Yes', 'No', 'No', 'Yes', 'Yes', 'No', 'Yes', 'No', 'No', 'Yes', 'No', 'Yes', 'No', 'Yes']
+}
+my_df = pd.DataFrame(raw_data)
+
+# Check the structure
+print("Data Summary:")
+print(my_df.describe())
+print("\nNull counts per column:")
+print(my_df.isna().sum())
+
+# --- 2. Visualization Part (EDA) ---
+# Scatter plot for Age vs Salary
+plt.figure(figsize=(7, 4))
+sns.regplot(data=my_df, x='Age', y='Salary', fit_reg=False, marker='o', color='teal')
+plt.title('Age and Salary Distribution')
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.show()
+
+# Heatmap for correlations
+plt.figure(figsize=(6, 5))
+corr_vals = my_df.select_dtypes(include=[np.number]).corr()
+sns.heatmap(corr_vals, annot=True, cmap='YlGnBu', cbar=True)
+plt.title('Feature Correlations')
+plt.show()
+
+# --- 3. Cleaning & Preprocessing ---
+# Dealing with missing values using simple fillna
+my_df['Age'] = my_df['Age'].fillna(my_df['Age'].mean())
+my_df['Salary'] = my_df['Salary'].fillna(my_df['Salary'].median())
+
+# Encoding Categorical strings to numbers
+encoder = LabelEncoder()
+my_df['Region'] = encoder.fit_transform(my_df['Region'])
+my_df['Label'] = encoder.fit_transform(my_df['Label'])
+
+# Scaling features to be on the same scale
+my_scaler = StandardScaler()
+cols_to_scale = ['Age', 'Salary']
+my_df[cols_to_scale] = my_scaler.fit_transform(my_df[cols_to_scale])
+
+# --- 4. Building the Model ---
+# Split data into training and testing sets
+input_features = my_df.drop('Label', axis=1)
+target_output = my_df['Label']
+
+x_train, x_test, y_train, y_test = train_test_split(input_features, target_output, test_size=0.25, random_state=7)
+
+# Initialize and train Decision Tree
+my_tree = DecisionTreeClassifier(criterion='entropy', max_depth=4)
+my_tree.fit(x_train, y_train)
+
+# --- 5. Final Results ---
+predictions = my_tree.predict(x_test)
+final_acc = accuracy_score(y_test, predictions)
+
+print(f"\nFinal Accuracy is: {final_acc * 100:.1f}%")
+
+# Confusion Matrix to see errors
+conf_mat = confusion_matrix(y_test, predictions)
+sns.heatmap(conf_mat, annot=True, fmt='g', cmap='Reds')
+plt.xlabel('Predicted Label')
+plt.ylabel('True Label')
+plt.show()
