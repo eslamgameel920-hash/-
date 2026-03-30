@@ -1,0 +1,52 @@
+import pandas as pd
+import numpy as np
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+
+# 1. Loading data
+raw_data = {
+    'user_id': [101, 102, 103, 104, 105],
+    'department': ['Sales', 'HR', np.nan, 'IT', 'Sales'],
+    'experience_years': [2, 5, np.nan, 8, 1],
+    'score': [85, 70, 95, np.nan, 60]
+}
+
+df = pd.DataFrame(raw_data)
+
+# 2. Handling Categorical Encoding (department) 
+target = 'department'
+idx = df.columns.get_loc(target)
+
+# Create dummies
+dummies = pd.get_dummies(df[target], prefix=target)
+
+# Replace original column at its exact position
+df = pd.concat([df.iloc[:, :idx], dummies, df.iloc[:, idx+1:]], axis=1)
+
+# 3. Missing values analysis
+null_report = pd.DataFrame({
+    'missing_total': df.isnull().sum(),
+    'missing_ratio': (df.isnull().sum() / len(df)) * 100
+})
+
+print("Missing Values Summary:")
+print(null_report)
+
+# 4. Smart Imputation logic
+for col in df.columns:
+    null_pct = df[col].isnull().mean()
+    
+    if null_pct > 0:
+        if null_pct < 0.2:
+            # For low missing ratio, use Median
+            val = df[col].median()
+            df[col] = df[col].fillna(val)
+            print(f"Filled {col} using Median strategy")
+        else:
+            # For higher missing ratio, use SimpleImputer or specialized logic
+            imp = SimpleImputer(strategy='mean')
+            df[[col]] = imp.fit_transform(df[[col]])
+            print(f"Filled {col} using Mean Imputation")
+
+print("\nFinal Cleaned DataFrame:")
+print(df.head())
